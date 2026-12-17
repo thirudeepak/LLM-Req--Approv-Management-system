@@ -8,7 +8,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-light-surface text-light-on-surface flex flex-col lg:flex-row p-3 sm:p-4 gap-4">
+    <div className="min-h-screen bg-light-surface text-light-on-surface flex flex-col lg:flex-row lg:items-stretch p-3 sm:p-4 gap-4">
       <Sidebar
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
