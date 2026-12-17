@@ -38,34 +38,36 @@ export function ProfileMenu() {
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex items-center gap-2.5 rounded-md border border-[#E5E5E5] bg-white px-2.5 py-1.5 text-left transition-colors hover:bg-[#F7F7F7]"
+        className="flex items-center gap-2 rounded-full border border-light-outline-variant bg-light-surface-container-lowest px-2.5 py-1 text-left transition-colors hover:border-light-primary"
       >
-        <span className="flex h-6 w-6 items-center justify-center rounded bg-[#171717] text-[11px] font-semibold text-white">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-light-primary-container text-[11px] font-bold text-white">
           {initials || <UserIcon className="h-3.5 w-3.5" />}
         </span>
         <span className="hidden min-w-0 sm:block">
-          <span className="block max-w-[140px] truncate text-xs font-medium text-[#171717]">
+          <span className="block max-w-[140px] truncate text-xs font-semibold text-light-on-surface">
             {user.fullName}
           </span>
         </span>
-        <ChevronDown className="h-3.5 w-3.5 text-[#737373]" />
+        <ChevronDown className="h-3.5 w-3.5 text-light-on-surface-variant" />
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-40 mt-1.5 w-60 rounded-md border border-[#E5E5E5] bg-white shadow-sm"
+          className="absolute right-0 z-40 mt-2 w-60 overflow-hidden rounded-xl border border-light-outline-variant bg-white shadow-md"
         >
-          <div className="border-b border-[#E5E5E5] px-3.5 py-2.5">
-            <p className="truncate text-xs font-semibold text-[#171717]">
+          <div className="border-b border-light-outline-variant/60 px-4 py-3">
+            <p className="truncate text-xs font-semibold text-light-on-surface">
               {user.fullName}
             </p>
-            <p className="truncate text-xs text-[#737373]">{user.email}</p>
-            <span className="mt-1.5 inline-block rounded border border-[#E5E5E5] bg-[#F7F7F7] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-[#525252]">
+            <p className="truncate text-xs text-light-on-surface-variant">
+              {user.email}
+            </p>
+            <span className="mt-2 inline-block rounded-full bg-primary-95 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-light-primary">
               {user.role}
             </span>
           </div>
-          <div className="p-1">
+          <div className="p-1.5">
             <button
               type="button"
               role="menuitem"
@@ -73,9 +75,9 @@ export function ProfileMenu() {
                 setOpen(false);
                 void signOut();
               }}
-              className="flex w-full items-center gap-2 rounded px-2.5 py-2 text-xs font-medium text-[#171717] transition-colors hover:bg-[#EEEEEE]"
+              className="flex w-full items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold text-light-on-surface transition-colors hover:bg-primary-95 hover:text-light-primary"
             >
-              <LogOut className="h-3.5 w-3.5 text-[#737373]" />
+              <LogOut className="h-3.5 w-3.5" />
               <span>Sign out</span>
             </button>
           </div>

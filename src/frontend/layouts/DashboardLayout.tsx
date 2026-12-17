@@ -8,16 +8,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-[#FFFFFF] text-[#171717]">
+    <div className="min-h-screen bg-light-surface text-light-on-surface flex flex-col lg:flex-row p-3 sm:p-4 gap-4">
       <Sidebar
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
       />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex-1 min-w-0 flex flex-col gap-4 max-w-[1200px] mx-auto w-full py-1 sm:py-2 px-1 sm:px-2">
         <Header onOpenMobileMenu={() => setMobileOpen(true)} />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-          {children}
-        </main>
+        <main className="flex-1">{children}</main>
       </div>
     </div>
   );

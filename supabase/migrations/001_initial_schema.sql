@@ -458,3 +458,19 @@ GRANT EXECUTE ON FUNCTION public.create_request_with_history(UUID, TEXT, TEXT, T
 
 REVOKE ALL ON FUNCTION public.transition_request_status(UUID, UUID, public.request_status, INTEGER, TEXT, TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.transition_request_status(UUID, UUID, public.request_status, INTEGER, TEXT, TEXT) TO service_role;
+
+-- -----------------------------------------------------------------------------
+-- 7. Explicit Schema & Table Grants for Supabase Roles
+-- -----------------------------------------------------------------------------
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+
+GRANT ALL ON TABLE public.profiles TO service_role;
+GRANT ALL ON TABLE public.requests TO service_role;
+GRANT ALL ON TABLE public.request_status_history TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
+
+GRANT SELECT, UPDATE ON TABLE public.profiles TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.requests TO authenticated;
+GRANT SELECT ON TABLE public.request_status_history TO authenticated;
+
+GRANT EXECUTE ON FUNCTION public.current_user_role() TO authenticated, service_role;

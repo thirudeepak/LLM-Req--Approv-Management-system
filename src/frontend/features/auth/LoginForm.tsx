@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { UserCheck } from "lucide-react";
+import { ShieldCheck, UserCheck } from "lucide-react";
 import { ApiClientError } from "@/frontend/services/api-client";
 import { authApi } from "@/frontend/services/request.api";
 import { useToast } from "@/frontend/contexts/ToastContext";
@@ -11,6 +11,7 @@ import {
   createSupabaseBrowserClient,
   isSupabaseBrowserConfigured,
 } from "@/lib/supabase/client";
+import type { UserRole } from "@/types";
 
 export function LoginForm() {
   const router = useRouter();
@@ -19,7 +20,7 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [isDemoLoading, setIsDemoLoading] = useState(false);
+  const [demoLoadingRole, setDemoLoadingRole] = useState<UserRole | null>(null);
   const isConfigured = isSupabaseBrowserConfigured();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -70,56 +71,53 @@ export function LoginForm() {
     }
   };
 
-  const handleDemoCreatorLogin = async () => {
+  const handleDemoLogin = async (role: UserRole) => {
     setError(null);
-    setIsDemoLoading(true);
+    setDemoLoadingRole(role);
     try {
-      const { data: profile, message } = await authApi.loginDemoCreator();
+      const { data: profile, message } = await authApi.loginDemo(role);
       showToast({
         variant: "success",
         title: message,
         description: `Signed in as ${profile.email}`,
       });
-      router.push("/creator");
+      router.push(profile.role === "REVIEWER" ? "/reviewer" : "/creator");
       router.refresh();
     } catch (err) {
       setError(
         err instanceof ApiClientError
           ? err.message
-          : "Unable to sign in as Demo Creator."
+          : `Unable to sign in as Demo ${role === "REVIEWER" ? "Reviewer" : "Creator"}.`
       );
     } finally {
-      setIsDemoLoading(false);
+      setDemoLoadingRole(null);
     }
   };
 
+  const isAnyLoading = isLoading || demoLoadingRole !== null;
+
   return (
-    <div className="w-full max-w-sm rounded-md border border-[#E5E5E5] bg-white p-6 sm:p-7">
+    <div className="w-full max-w-md">
       <div className="mb-6">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-7 w-7 items-center justify-center rounded bg-[#171717] text-xs font-bold text-white">
-            RF
-          </span>
-          <span className="text-base font-semibold tracking-tight text-[#171717]">
-            RequestFlow
-          </span>
-        </div>
-        <h1 className="mt-5 text-lg font-semibold tracking-tight text-[#171717]">
+        <span className="inline-flex items-center rounded-full bg-primary-95 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-light-primary border border-primary-90">
+          Workspace Access
+        </span>
+        <h1 className="mt-3 font-headline text-2xl font-bold tracking-tight text-light-on-surface">
           Sign in to your account
         </h1>
-        <p className="mt-1 text-xs text-[#737373]">
-          Enter your organization credentials to continue.
+        <p className="mt-1 text-sm text-light-on-surface-variant">
+          Enter your organization credentials or launch a demo workspace.
         </p>
       </div>
 
       {!isConfigured && !error && (
         <div
           role="status"
-          className="mb-4 rounded-md border border-[#E5E5E5] bg-[#FAFAFA] px-3 py-2.5 text-xs leading-relaxed text-[#525252]"
+          className="mb-4 rounded-lg border border-primary-90 bg-primary-95 px-3.5 py-2.5 text-xs leading-relaxed text-light-primary"
         >
           Supabase keys are not configured yet. Add{" "}
-          <code className="font-mono text-[#171717]">.env.local</code> (from{" "}
-          <code className="font-mono text-[#171717]">.env.example</code>) and
+          <code className="font-mono font-semibold">.env.local</code> (from{" "}
+          <code className="font-mono font-semibold">.env.example</code>) and
           restart the dev server.
         </div>
       )}
@@ -127,7 +125,7 @@ export function LoginForm() {
       {error && (
         <div
           role="alert"
-          className="mb-4 rounded-md border border-[#262626] bg-[#FAFAFA] px-3 py-2.5 text-xs leading-relaxed text-[#171717]"
+          className="mb-4 rounded-lg border border-light-primary bg-primary-95 px-3.5 py-2.5 text-xs leading-relaxed text-light-primary"
         >
           {error}
         </div>
@@ -137,7 +135,7 @@ export function LoginForm() {
         <div>
           <label
             htmlFor="login-email"
-            className="mb-1.5 block text-xs font-medium text-[#171717]"
+            className="mb-1.5 block text-xs font-semibold text-light-on-surface"
           >
             Work Email
           </label>
@@ -149,14 +147,14 @@ export function LoginForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="name@company.com"
-            className="h-9 w-full rounded-md border border-[#E5E5E5] bg-white px-3 text-sm text-[#171717] placeholder:text-[#A3A3A3] focus:border-[#171717] focus:outline-none"
+            className="h-10 w-full rounded-full border border-light-outline-variant bg-light-surface px-4 text-sm text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary"
           />
         </div>
 
         <div>
           <label
             htmlFor="login-password"
-            className="mb-1.5 block text-xs font-medium text-[#171717]"
+            className="mb-1.5 block text-xs font-semibold text-light-on-surface"
           >
             Password
           </label>
@@ -168,46 +166,58 @@ export function LoginForm() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
-            className="h-9 w-full rounded-md border border-[#E5E5E5] bg-white px-3 text-sm text-[#171717] placeholder:text-[#A3A3A3] focus:border-[#171717] focus:outline-none"
+            className="h-10 w-full rounded-full border border-light-outline-variant bg-light-surface px-4 text-sm text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary"
           />
         </div>
 
         <button
           type="submit"
-          disabled={isLoading || isDemoLoading}
-          className="inline-flex h-9 w-full items-center justify-center rounded-md bg-[#171717] px-4 text-sm font-medium text-white transition-colors hover:bg-[#262626] disabled:opacity-50"
+          disabled={isAnyLoading}
+          className="inline-flex h-10 w-full items-center justify-center rounded-full bg-light-primary-container px-5 text-sm font-semibold text-light-on-primary-container transition-all duration-state-change hover:bg-light-primary active:scale-[0.99] disabled:opacity-50"
         >
           {isLoading ? "Signing in..." : "Sign in"}
         </button>
       </form>
 
-      <div className="my-4 flex items-center gap-3">
-        <div className="h-px flex-1 bg-[#E5E5E5]" />
-        <span className="text-[11px] uppercase tracking-wider text-[#737373]">
-          or
+      <div className="my-5 flex items-center gap-3">
+        <div className="h-px flex-1 bg-light-outline-variant/60" />
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-light-on-surface-variant">
+          Quick Demo Access
         </span>
-        <div className="h-px flex-1 bg-[#E5E5E5]" />
+        <div className="h-px flex-1 bg-light-outline-variant/60" />
       </div>
 
-      <button
-        type="button"
-        onClick={handleDemoCreatorLogin}
-        disabled={isLoading || isDemoLoading}
-        className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-md border border-[#E5E5E5] bg-[#FAFAFA] px-4 text-xs font-medium text-[#171717] transition-colors hover:border-[#A3A3A3] hover:bg-[#EEEEEE] disabled:opacity-50"
-      >
-        <UserCheck className="h-3.5 w-3.5 text-[#525252]" />
-        <span>
-          {isDemoLoading
-            ? "Signing in as Demo Creator..."
-            : "Continue as Demo Creator"}
-        </span>
-      </button>
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <button
+          type="button"
+          onClick={() => handleDemoLogin("CREATOR")}
+          disabled={isAnyLoading}
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-light-outline-variant bg-light-surface-container-low px-4 text-xs font-semibold text-light-on-surface transition-colors duration-state-change hover:border-light-primary hover:bg-primary-95 hover:text-light-primary disabled:opacity-50"
+        >
+          <UserCheck className="h-4 w-4 shrink-0 text-light-primary" />
+          <span>
+            {demoLoadingRole === "CREATOR" ? "Signing in..." : "Demo Creator"}
+          </span>
+        </button>
 
-      <p className="mt-5 border-t border-[#E5E5E5] pt-4 text-center text-xs text-[#737373]">
+        <button
+          type="button"
+          onClick={() => handleDemoLogin("REVIEWER")}
+          disabled={isAnyLoading}
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-light-outline-variant bg-light-surface-container-low px-4 text-xs font-semibold text-light-on-surface transition-colors duration-state-change hover:border-light-primary hover:bg-primary-95 hover:text-light-primary disabled:opacity-50"
+        >
+          <ShieldCheck className="h-4 w-4 shrink-0 text-light-primary" />
+          <span>
+            {demoLoadingRole === "REVIEWER" ? "Signing in..." : "Demo Reviewer"}
+          </span>
+        </button>
+      </div>
+
+      <p className="mt-6 border-t border-light-outline-variant/50 pt-4 text-center text-xs text-light-on-surface-variant">
         Need a Creator account?{" "}
         <Link
           href="/register"
-          className="font-medium text-[#171717] underline underline-offset-4 hover:text-[#525252]"
+          className="font-semibold text-light-primary underline underline-offset-4 hover:text-light-primary-container"
         >
           Register
         </Link>

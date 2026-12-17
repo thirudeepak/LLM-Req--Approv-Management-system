@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface PaginationProps {
   page: number;
@@ -23,36 +22,62 @@ export function Pagination({
   const start = (page - 1) * pageSize + 1;
   const end = Math.min(page * pageSize, totalItems);
 
+  const pageNumbers: number[] = [];
+  const maxVisible = 5;
+  let rangeStart = Math.max(1, page - 2);
+  const rangeEnd = Math.min(totalPages, rangeStart + maxVisible - 1);
+  rangeStart = Math.max(1, rangeEnd - maxVisible + 1);
+  for (let p = rangeStart; p <= rangeEnd; p += 1) {
+    pageNumbers.push(p);
+  }
+
   return (
-    <div className="flex flex-col items-center justify-between gap-3 border-t border-[#E5E5E5] px-4 py-3 text-xs text-[#737373] sm:flex-row">
+    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-light-on-surface-variant">
       <p className="tabular-nums">
-        Showing <span className="font-medium text-[#171717]">{start}</span>–
-        <span className="font-medium text-[#171717]">{end}</span> of{" "}
-        <span className="font-medium text-[#171717]">{totalItems}</span> requests
+        Showing <span className="font-semibold text-light-on-surface">{start}</span>–
+        <span className="font-semibold text-light-on-surface">{end}</span> of{" "}
+        <span className="font-semibold text-light-on-surface">{totalItems}</span>{" "}
+        requests
       </p>
-      <div className="flex items-center gap-1.5">
+
+      <nav
+        aria-label="Pagination"
+        className="inline-flex items-center gap-1 rounded-full border border-light-outline-variant bg-light-surface-container-lowest p-1"
+      >
         <button
           type="button"
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
-          className="inline-flex h-8 items-center gap-1 rounded-md border border-[#E5E5E5] bg-white px-2.5 text-xs font-medium text-[#171717] transition-colors hover:bg-[#EEEEEE] disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-full px-3 py-1 text-xs font-semibold text-light-on-surface transition-colors hover:bg-primary-95 hover:text-light-primary disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent disabled:hover:text-light-on-surface"
         >
-          <ChevronLeft className="h-3.5 w-3.5" />
-          <span>Previous</span>
+          Prev
         </button>
-        <span className="px-2 text-xs font-medium text-[#171717] tabular-nums">
-          Page {page} of {totalPages}
-        </span>
+
+        {pageNumbers.map((num) => (
+          <button
+            key={num}
+            type="button"
+            onClick={() => onPageChange(num)}
+            aria-current={num === page ? "page" : undefined}
+            className={
+              num === page
+                ? "flex h-7 w-7 items-center justify-center rounded-full bg-light-primary-container font-mono text-xs font-semibold text-white tabular-nums"
+                : "flex h-7 w-7 items-center justify-center rounded-full font-mono text-xs font-medium text-light-on-surface transition-colors hover:bg-primary-95 hover:text-light-primary tabular-nums"
+            }
+          >
+            {num}
+          </button>
+        ))}
+
         <button
           type="button"
           onClick={() => onPageChange(page + 1)}
           disabled={page >= totalPages}
-          className="inline-flex h-8 items-center gap-1 rounded-md border border-[#E5E5E5] bg-white px-2.5 text-xs font-medium text-[#171717] transition-colors hover:bg-[#EEEEEE] disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-full px-3 py-1 text-xs font-semibold text-light-on-surface transition-colors hover:bg-primary-95 hover:text-light-primary disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent disabled:hover:text-light-on-surface"
         >
-          <span>Next</span>
-          <ChevronRight className="h-3.5 w-3.5" />
+          Next
         </button>
-      </div>
+      </nav>
     </div>
   );
 }

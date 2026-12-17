@@ -54,16 +54,16 @@ export function ConfirmationDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div className="w-full max-w-md rounded-md border border-[#E5E5E5] bg-white shadow-sm">
-        <div className="flex items-start justify-between border-b border-[#E5E5E5] px-5 py-4">
+      <div className="w-full max-w-md overflow-hidden rounded-xl border border-light-outline-variant bg-light-surface-container-lowest shadow-lg">
+        <div className="flex items-start justify-between border-b border-light-outline-variant/60 px-5 py-4">
           <h2
             id="confirm-dialog-title"
-            className="text-sm font-semibold text-[#171717]"
+            className="font-headline text-base font-bold text-light-on-surface"
           >
             {title}
           </h2>
@@ -72,7 +72,7 @@ export function ConfirmationDialog({
             onClick={onClose}
             disabled={isLoading}
             aria-label="Close dialog"
-            className="rounded p-1 text-[#737373] hover:bg-[#EEEEEE] hover:text-[#171717] disabled:opacity-40"
+            className="rounded-full p-1 text-light-on-surface-variant hover:bg-primary-95 hover:text-light-primary disabled:opacity-40"
           >
             <X className="h-4 w-4" />
           </button>
@@ -80,7 +80,7 @@ export function ConfirmationDialog({
 
         <form onSubmit={handleConfirm}>
           <div className="space-y-4 px-5 py-4">
-            <p className="text-sm leading-relaxed text-[#525252]">
+            <p className="text-sm leading-relaxed text-light-on-surface-variant">
               {description}
             </p>
 
@@ -88,9 +88,9 @@ export function ConfirmationDialog({
               <div>
                 <label
                   htmlFor="confirmation-reason"
-                  className="mb-1.5 block text-xs font-medium text-[#171717]"
+                  className="mb-1.5 block text-xs font-semibold text-light-on-surface"
                 >
-                  {reasonLabel} <span className="text-[#737373]">*</span>
+                  {reasonLabel} <span className="text-light-primary">*</span>
                 </label>
                 <textarea
                   id="confirmation-reason"
@@ -102,10 +102,10 @@ export function ConfirmationDialog({
                   }}
                   placeholder={reasonPlaceholder}
                   disabled={isLoading}
-                  className="w-full rounded-md border border-[#E5E5E5] bg-white px-3 py-2 text-sm text-[#171717] placeholder:text-[#A3A3A3] focus:border-[#171717] focus:outline-none disabled:bg-[#F7F7F7]"
+                  className="w-full rounded-lg border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-sm text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary disabled:opacity-60"
                 />
                 {validationError && (
-                  <p className="mt-1.5 text-xs text-[#171717]">
+                  <p className="mt-1.5 text-xs font-medium text-light-primary">
                     {validationError}
                   </p>
                 )}
@@ -113,19 +113,19 @@ export function ConfirmationDialog({
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-2 border-t border-[#E5E5E5] bg-[#FAFAFA] px-5 py-3">
+          <div className="flex items-center justify-end gap-2 border-t border-light-outline-variant/60 bg-light-surface-container-low px-5 py-3">
             <button
               type="button"
               onClick={onClose}
               disabled={isLoading}
-              className="inline-flex h-9 items-center justify-center rounded-md border border-[#E5E5E5] bg-white px-3.5 text-sm font-medium text-[#171717] transition-colors hover:bg-[#EEEEEE] disabled:opacity-50"
+              className="inline-flex h-9 items-center justify-center rounded-full border border-light-outline-variant bg-white px-4 text-xs font-semibold text-light-on-surface transition-colors hover:border-light-primary hover:text-light-primary disabled:opacity-50"
             >
               {cancelLabel}
             </button>
             <button
               type="submit"
               disabled={isLoading}
-              className="inline-flex h-9 items-center justify-center rounded-md bg-[#171717] px-3.5 text-sm font-medium text-white transition-colors hover:bg-[#262626] disabled:opacity-50"
+              className="inline-flex h-9 items-center justify-center rounded-full bg-light-primary-container px-4 text-xs font-semibold text-white transition-all hover:bg-light-primary active:scale-95 disabled:opacity-50"
             >
               {isLoading ? "Processing..." : confirmLabel}
             </button>

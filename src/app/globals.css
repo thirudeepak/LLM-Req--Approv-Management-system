@@ -5,15 +5,43 @@
 @layer base {
   html,
   body {
-    background-color: #ffffff;
-    color: #171717;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    background-color: #fbf8ff;
+    color: #1a1b22;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
   }
 
   * {
-    border-color: #e5e5e5;
+    border-color: #e4beb9;
+  }
+}
+
+@keyframes side-snow-fall {
+  0% {
+    transform: translateY(-24px) translateX(0px);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--p-opacity, 0.45);
+  }
+  88% {
+    opacity: var(--p-opacity, 0.45);
+  }
+  100% {
+    transform: translateY(960px) translateX(18px);
+    opacity: 0;
+  }
+}
+
+.side-particle {
+  animation: side-snow-fall var(--p-dur, 5.5s) linear infinite;
+  animation-delay: var(--p-delay, 0s);
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-particle {
+    animation: none;
   }
 }

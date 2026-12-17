@@ -8,10 +8,13 @@ import {
   successResponse,
 } from "@/backend/errors/app-error";
 import { requireAuth } from "@/backend/middleware/auth.middleware";
-import { registerCreatorSchema } from "@/backend/validations/auth.schema";
+import {
+  demoLoginSchema,
+  registerCreatorSchema,
+} from "@/backend/validations/auth.schema";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import type { UserProfile } from "@/types";
+import type { UserProfile, UserRole } from "@/types";
 
 function assertSupabaseConfigured(): void {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -34,18 +37,34 @@ function assertSupabaseConfigured(): void {
   }
 }
 
-const DEMO_CREATOR_EMAIL = "demo.creator@requestflow.app";
-const DEMO_CREATOR_NAME = "Demo Creator";
+const DEMO_ACCOUNTS: Record<
+  UserRole,
+  { email: string; fullName: string; envKey: string; salt: string }
+> = {
+  CREATOR: {
+    email: "demo.creator@requestflow.app",
+    fullName: "Demo Creator",
+    envKey: "DEMO_CREATOR_PASSWORD",
+    salt: "demo-creator-v1",
+  },
+  REVIEWER: {
+    email: "demo.reviewer@requestflow.app",
+    fullName: "Demo Reviewer",
+    envKey: "DEMO_REVIEWER_PASSWORD",
+    salt: "demo-reviewer-v1",
+  },
+};
 
-function getDemoCreatorPassword(): string {
-  const configured = process.env.DEMO_CREATOR_PASSWORD?.trim();
+function getDemoPassword(role: UserRole): string {
+  const cfg = DEMO_ACCOUNTS[role];
+  const configured = process.env[cfg.envKey]?.trim();
   if (configured && configured.length >= 12) {
     return configured;
   }
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY || "requestflow-demo";
   return crypto
     .createHmac("sha256", secret)
-    .update("demo-creator-v1")
+    .update(cfg.salt)
     .digest("hex")
     .slice(0, 24);
 }
@@ -120,11 +139,23 @@ export async function handleRegisterCreator(req: NextRequest) {
       }>();
 
     if (profileError || !profileRow) {
-      if (profileError?.message.includes("does not exist")) {
+      console.error("[REGISTER_PROFILE_ERROR]", profileError);
+      if (
+        profileError?.code === "PGRST205" ||
+        profileError?.message.includes("does not exist") ||
+        profileError?.message.includes("schema cache")
+      ) {
         throw new AppError(
           "Database schema is not initialized. Run supabase/migrations/001_initial_schema.sql in your Supabase SQL Editor.",
           503,
           "DB_NOT_INITIALIZED"
+        );
+      }
+      if (profileError?.code === "42501") {
+        throw new AppError(
+          "Database table permissions are missing for service_role. Run supabase/migrations/002_grant_table_privileges.sql in your Supabase SQL Editor.",
+          503,
+          "DB_PERMISSIONS_MISSING"
         );
       }
       throw new AppError(
@@ -163,32 +194,54 @@ export async function handleRegisterCreator(req: NextRequest) {
   }
 }
 
-export async function handleDemoCreatorLogin() {
+export async function handleDemoLogin(req?: NextRequest) {
   try {
     assertSupabaseConfigured();
 
-    const admin = getSupabaseAdminClient();
-    const password = getDemoCreatorPassword();
+    let requestedRole: UserRole = "CREATOR";
+    if (req) {
+      const raw = await req.text();
+      if (raw.trim()) {
+        const parsed = demoLoginSchema.parse(JSON.parse(raw) as unknown);
+        requestedRole = parsed.role;
+      }
+    }
 
-    // Check if the demo creator profile/user already exists
+    const demoConfig = DEMO_ACCOUNTS[requestedRole];
+    const admin = getSupabaseAdminClient();
+    const password = getDemoPassword(requestedRole);
+
+    // Check if the demo profile/user already exists
     const { data: existingProfile, error: lookupError } = await admin
       .from("profiles")
       .select("id, full_name, email, role, created_at, updated_at")
-      .eq("email", DEMO_CREATOR_EMAIL)
+      .eq("email", demoConfig.email)
       .maybeSingle<{
         id: string;
         full_name: string;
         email: string;
-        role: "CREATOR" | "REVIEWER";
+        role: UserRole;
         created_at: string;
         updated_at: string;
       }>();
 
-    if (lookupError && lookupError.message.includes("does not exist")) {
+    if (
+      lookupError &&
+      (lookupError.code === "PGRST205" ||
+        lookupError.message.includes("does not exist") ||
+        lookupError.message.includes("schema cache"))
+    ) {
       throw new AppError(
         "Database schema is not initialized. Run supabase/migrations/001_initial_schema.sql in your Supabase SQL Editor.",
         503,
         "DB_NOT_INITIALIZED"
+      );
+    }
+    if (lookupError?.code === "42501") {
+      throw new AppError(
+        "Database table permissions are missing for service_role. Run supabase/migrations/002_grant_table_privileges.sql in your Supabase SQL Editor.",
+        503,
+        "DB_PERMISSIONS_MISSING"
       );
     }
 
@@ -197,22 +250,21 @@ export async function handleDemoCreatorLogin() {
     if (!demoUserId) {
       const { data: created, error: createError } =
         await admin.auth.admin.createUser({
-          email: DEMO_CREATOR_EMAIL,
+          email: demoConfig.email,
           password,
           email_confirm: true,
           user_metadata: {
-            full_name: DEMO_CREATOR_NAME,
+            full_name: demoConfig.fullName,
           },
         });
 
       if (createError) {
-        // Handle case where auth user existed without a profile row
         const { data: listData } = await admin.auth.admin.listUsers({
           page: 1,
           perPage: 100,
         });
         const matched = listData?.users?.find(
-          (u) => u.email?.toLowerCase() === DEMO_CREATOR_EMAIL
+          (u) => u.email?.toLowerCase() === demoConfig.email
         );
         if (!matched) {
           throw new AppError(
@@ -225,28 +277,27 @@ export async function handleDemoCreatorLogin() {
         await admin.auth.admin.updateUserById(demoUserId, {
           password,
           email_confirm: true,
-          user_metadata: { full_name: DEMO_CREATOR_NAME },
+          user_metadata: { full_name: demoConfig.fullName },
         });
       } else {
         demoUserId = created.user.id;
       }
     } else {
-      // Ensure password matches server-derived secret & email is confirmed
       await admin.auth.admin.updateUserById(demoUserId, {
         password,
         email_confirm: true,
       });
     }
 
-    // Ensure profile row exists and strictly holds CREATOR role
+    // Ensure profile row exists with the requested demo role
     const { data: profileRow, error: upsertError } = await admin
       .from("profiles")
       .upsert(
         {
           id: demoUserId,
-          full_name: DEMO_CREATOR_NAME,
-          email: DEMO_CREATOR_EMAIL,
-          role: "CREATOR",
+          full_name: demoConfig.fullName,
+          email: demoConfig.email,
+          role: requestedRole,
         },
         { onConflict: "id" }
       )
@@ -255,14 +306,21 @@ export async function handleDemoCreatorLogin() {
         id: string;
         full_name: string;
         email: string;
-        role: "CREATOR" | "REVIEWER";
+        role: UserRole;
         created_at: string;
         updated_at: string;
       }>();
 
     if (upsertError || !profileRow) {
+      if (upsertError?.code === "42501") {
+        throw new AppError(
+          "Database table permissions are missing for service_role. Run supabase/migrations/002_grant_table_privileges.sql in your Supabase SQL Editor.",
+          503,
+          "DB_PERMISSIONS_MISSING"
+        );
+      }
       throw new AppError(
-        "Failed to initialize Demo Creator profile.",
+        `Failed to initialize ${demoConfig.fullName} profile.`,
         500,
         "DEMO_PROFILE_FAILED"
       );
@@ -270,7 +328,7 @@ export async function handleDemoCreatorLogin() {
 
     const supabase = await createSupabaseServerClient();
     const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: DEMO_CREATOR_EMAIL,
+      email: demoConfig.email,
       password,
     });
 
@@ -291,7 +349,7 @@ export async function handleDemoCreatorLogin() {
       updatedAt: profileRow.updated_at,
     };
 
-    return successResponse(profile, "Signed in as Demo Creator");
+    return successResponse(profile, `Signed in as ${demoConfig.fullName}`);
   } catch (error) {
     return errorResponse(error);
   }

@@ -1,12 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
-import { Sparkles } from "lucide-react";
+import { Sparkles, Zap } from "lucide-react";
 import { ApiClientError } from "@/frontend/services/api-client";
 import { requestsApi } from "@/frontend/services/request.api";
 import { useToast } from "@/frontend/contexts/ToastContext";
 import { cn } from "@/lib/utils/cn";
-import type { RequestItem, RequestPriority } from "@/types";
+import type {
+  AiExtractedRequest,
+  RequestItem,
+  RequestPriority,
+} from "@/types";
 
 export interface RequestFormValues {
   title: string;
@@ -20,6 +24,10 @@ export interface RequestFormValues {
 interface RequestFormProps {
   mode: "create" | "edit";
   initialData?: RequestItem;
+  initialPrefill?: {
+    sourcePrompt: string;
+    extracted: AiExtractedRequest;
+  };
   onSuccess: (saved: RequestItem) => void;
   onCancel?: () => void;
 }
@@ -27,28 +35,43 @@ interface RequestFormProps {
 export function RequestForm({
   mode,
   initialData,
+  initialPrefill,
   onSuccess,
   onCancel,
 }: RequestFormProps) {
   const { showToast } = useToast();
-  const [entryMethod, setEntryMethod] = useState<"manual" | "ai">("manual");
-  const [aiPrompt, setAiPrompt] = useState("");
+  const [entryMethod, setEntryMethod] = useState<"manual" | "ai">(
+    initialPrefill ? "ai" : "manual"
+  );
+  const [aiPrompt, setAiPrompt] = useState(initialPrefill?.sourcePrompt ?? "");
   const [isExtracting, setIsExtracting] = useState(false);
   const [aiExtractedData, setAiExtractedData] = useState<Record<string, unknown> | null>(
-    initialData?.aiExtractedData ?? null
+    initialData?.aiExtractedData ??
+      (initialPrefill
+        ? {
+            sourcePrompt: initialPrefill.sourcePrompt,
+            extracted: initialPrefill.extracted,
+          }
+        : null)
   );
-  const [hasExtractedFields, setHasExtractedFields] = useState(false);
+  const [hasExtractedFields, setHasExtractedFields] = useState(
+    Boolean(initialPrefill)
+  );
 
   const [values, setValues] = useState<RequestFormValues>({
-    title: initialData?.title ?? "",
-    description: initialData?.description ?? "",
-    category: initialData?.category ?? "",
+    title: initialData?.title ?? initialPrefill?.extracted.title ?? "",
+    description:
+      initialData?.description ?? initialPrefill?.extracted.description ?? "",
+    category: initialData?.category ?? initialPrefill?.extracted.category ?? "",
     budget:
       initialData?.budget !== null && initialData?.budget !== undefined
         ? String(initialData.budget)
-        : "",
-    currency: initialData?.currency ?? "",
-    priority: initialData?.priority ?? "",
+        : initialPrefill?.extracted.budget !== null &&
+            initialPrefill?.extracted.budget !== undefined
+          ? String(initialPrefill.extracted.budget)
+          : "",
+    currency: initialData?.currency ?? initialPrefill?.extracted.currency ?? "",
+    priority: initialData?.priority ?? initialPrefill?.extracted.priority ?? "",
   });
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -183,17 +206,17 @@ export function RequestForm({
     mode === "edit" || entryMethod === "manual" || hasExtractedFields;
 
   return (
-    <div className="space-y-6">
-      {mode === "create" && (
-        <div className="inline-flex rounded-md border border-[#E5E5E5] bg-[#FAFAFA] p-1">
+    <div className="space-y-5">
+      {mode === "create" && !initialPrefill && (
+        <div className="inline-flex rounded-full border border-light-outline-variant bg-light-surface-container-lowest p-1">
           <button
             type="button"
             onClick={() => setEntryMethod("manual")}
             className={cn(
-              "rounded px-3.5 py-1.5 text-xs font-medium transition-colors",
+              "rounded-full px-4 py-1.5 text-xs font-semibold transition-colors duration-state-change",
               entryMethod === "manual"
-                ? "bg-[#171717] text-white"
-                : "text-[#737373] hover:text-[#171717]"
+                ? "bg-light-primary-container text-white"
+                : "text-light-on-surface-variant hover:text-light-primary"
             )}
           >
             Manual Creation
@@ -202,55 +225,57 @@ export function RequestForm({
             type="button"
             onClick={() => setEntryMethod("ai")}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded px-3.5 py-1.5 text-xs font-medium transition-colors",
+              "inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors duration-state-change",
               entryMethod === "ai"
-                ? "bg-[#171717] text-white"
-                : "text-[#737373] hover:text-[#171717]"
+                ? "bg-light-primary-container text-white"
+                : "text-light-on-surface-variant hover:text-light-primary"
             )}
           >
             <Sparkles className="h-3.5 w-3.5" />
-            <span>AI-Assisted Extraction</span>
+            <span>AI Draft Extractor</span>
           </button>
         </div>
       )}
 
-      {mode === "create" && entryMethod === "ai" && (
-        <div className="rounded-md border border-[#E5E5E5] bg-[#FAFAFA] p-4 sm:p-5">
-          <label
-            htmlFor="ai-natural-prompt"
-            className="block text-xs font-semibold uppercase tracking-wider text-[#171717]"
-          >
-            Describe your request in plain language
-          </label>
-          <p className="mt-1 text-xs text-[#737373]">
-            Example: &ldquo;I need a laptop for our development team with a budget
-            of 80000 rupees. It is required for development and application
-            testing.&rdquo;
-          </p>
+      {mode === "create" && entryMethod === "ai" && !initialPrefill && (
+        <div className="rounded-xl border border-light-outline-variant bg-light-surface-container-lowest p-5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-95 text-light-primary">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <div>
+              <h2 className="font-headline text-base font-bold text-light-on-surface">
+                Describe your request in plain language
+              </h2>
+              <p className="text-xs text-light-on-surface-variant">
+                Example: &ldquo;Need $14,800 for Q1 AWS GPU cluster expansion,
+                high priority.&rdquo;
+              </p>
+            </div>
+          </div>
+
           <textarea
             id="ai-natural-prompt"
-            rows={4}
+            rows={3}
             value={aiPrompt}
             onChange={(e) => setAiPrompt(e.target.value)}
             maxLength={2000}
             placeholder="Describe item, purpose, budget, currency, or urgency..."
             disabled={isExtracting}
-            className="mt-3 w-full rounded-md border border-[#E5E5E5] bg-white px-3 py-2.5 text-sm text-[#171717] placeholder:text-[#A3A3A3] focus:border-[#171717] focus:outline-none disabled:bg-[#F7F7F7]"
+            className="mt-4 w-full rounded-xl border border-light-outline-variant bg-light-surface px-4 py-3 text-sm text-light-on-surface placeholder:text-light-on-surface-variant/75 focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary disabled:opacity-60"
           />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[11px] text-[#737373] tabular-nums">
-              {aiPrompt.length} / 2000 characters
+            <span className="font-mono text-[11px] text-light-on-surface-variant tabular-nums">
+              {aiPrompt.length} / 2000 chars
             </span>
             <button
               type="button"
               onClick={handleExtract}
               disabled={isExtracting}
-              className="inline-flex h-9 items-center gap-2 rounded-md bg-[#171717] px-4 text-xs font-medium text-white transition-colors hover:bg-[#262626] disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-light-primary-container px-4 text-xs font-semibold text-white transition-all hover:bg-light-primary active:scale-95 disabled:opacity-50"
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>
-                {isExtracting ? "Extracting..." : "Extract Information"}
-              </span>
+              <Zap className="h-3.5 w-3.5" />
+              <span>{isExtracting ? "Extracting..." : "Extract Draft"}</span>
             </button>
           </div>
         </div>
@@ -259,7 +284,7 @@ export function RequestForm({
       {submitError && (
         <div
           role="alert"
-          className="rounded-md border border-[#262626] bg-[#FAFAFA] px-4 py-3 text-xs text-[#171717]"
+          className="rounded-lg border border-light-primary bg-primary-95 px-4 py-3 text-xs font-medium text-light-primary"
         >
           {submitError}
         </div>
@@ -268,21 +293,21 @@ export function RequestForm({
       {showFieldsForm && (
         <form
           onSubmit={handleSubmit}
-          className="space-y-5 rounded-md border border-[#E5E5E5] bg-white p-5 sm:p-6"
+          className="space-y-5 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest p-5 sm:p-6"
         >
           {hasExtractedFields && entryMethod === "ai" && (
-            <div className="rounded border border-[#E5E5E5] bg-[#FAFAFA] px-3.5 py-2.5 text-xs text-[#525252]">
-              Review and adjust the extracted fields below before saving as Draft.
-              Requests are never submitted automatically.
+            <div className="rounded-lg border border-primary-90 bg-primary-95 px-3.5 py-2.5 text-xs font-medium text-light-primary">
+              Review and adjust the AI-extracted fields below before saving as
+              Draft. Requests are never submitted automatically.
             </div>
           )}
 
           <div>
             <label
               htmlFor="req-title"
-              className="mb-1.5 block text-xs font-medium text-[#171717]"
+              className="mb-1.5 block text-xs font-semibold text-light-on-surface"
             >
-              Request Title <span className="text-[#737373]">*</span>
+              Request Title <span className="text-light-primary">*</span>
             </label>
             <input
               id="req-title"
@@ -294,21 +319,23 @@ export function RequestForm({
                   setFieldErrors((prev) => ({ ...prev, title: "" }));
                 }
               }}
-              placeholder="e.g., Development Laptop"
+              placeholder="e.g., Q1 Cloud Infrastructure Expansion"
               maxLength={200}
-              className="h-9 w-full rounded-md border border-[#E5E5E5] bg-white px-3 text-sm text-[#171717] placeholder:text-[#A3A3A3] focus:border-[#171717] focus:outline-none"
+              className="h-10 w-full rounded-full border border-light-outline-variant bg-light-surface px-4 text-sm text-light-on-surface placeholder:text-light-on-surface-variant/75 focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary"
             />
             {fieldErrors.title && (
-              <p className="mt-1 text-xs text-[#171717]">{fieldErrors.title}</p>
+              <p className="mt-1 text-xs font-medium text-light-primary">
+                {fieldErrors.title}
+              </p>
             )}
           </div>
 
           <div>
             <label
               htmlFor="req-description"
-              className="mb-1.5 block text-xs font-medium text-[#171717]"
+              className="mb-1.5 block text-xs font-semibold text-light-on-surface"
             >
-              Description <span className="text-[#737373]">*</span>
+              Description <span className="text-light-primary">*</span>
             </label>
             <textarea
               id="req-description"
@@ -322,10 +349,10 @@ export function RequestForm({
               }}
               placeholder="Explain the business purpose, scope, and requirements..."
               maxLength={5000}
-              className="w-full rounded-md border border-[#E5E5E5] bg-white px-3 py-2 text-sm text-[#171717] placeholder:text-[#A3A3A3] focus:border-[#171717] focus:outline-none"
+              className="w-full rounded-xl border border-light-outline-variant bg-light-surface px-4 py-3 text-sm text-light-on-surface placeholder:text-light-on-surface-variant/75 focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary"
             />
             {fieldErrors.description && (
-              <p className="mt-1 text-xs text-[#171717]">
+              <p className="mt-1 text-xs font-medium text-light-primary">
                 {fieldErrors.description}
               </p>
             )}
@@ -335,7 +362,7 @@ export function RequestForm({
             <div>
               <label
                 htmlFor="req-category"
-                className="mb-1.5 block text-xs font-medium text-[#171717]"
+                className="mb-1.5 block text-xs font-semibold text-light-on-surface"
               >
                 Category
               </label>
@@ -346,16 +373,16 @@ export function RequestForm({
                 onChange={(e) =>
                   setValues((prev) => ({ ...prev, category: e.target.value }))
                 }
-                placeholder="e.g., IT Equipment"
+                placeholder="e.g., Infrastructure"
                 maxLength={100}
-                className="h-9 w-full rounded-md border border-[#E5E5E5] bg-white px-3 text-sm text-[#171717] placeholder:text-[#A3A3A3] focus:border-[#171717] focus:outline-none"
+                className="h-10 w-full rounded-full border border-light-outline-variant bg-light-surface px-4 text-sm text-light-on-surface placeholder:text-light-on-surface-variant/75 focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary"
               />
             </div>
 
             <div>
               <label
                 htmlFor="req-budget"
-                className="mb-1.5 block text-xs font-medium text-[#171717]"
+                className="mb-1.5 block text-xs font-semibold text-light-on-surface"
               >
                 Budget
               </label>
@@ -368,11 +395,11 @@ export function RequestForm({
                 onChange={(e) =>
                   setValues((prev) => ({ ...prev, budget: e.target.value }))
                 }
-                placeholder="80000"
-                className="h-9 w-full rounded-md border border-[#E5E5E5] bg-white px-3 text-sm text-[#171717] placeholder:text-[#A3A3A3] focus:border-[#171717] focus:outline-none"
+                placeholder="14800"
+                className="h-10 w-full rounded-full border border-light-outline-variant bg-light-surface px-4 font-mono text-sm text-light-on-surface placeholder:text-light-on-surface-variant/75 focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary"
               />
               {fieldErrors.budget && (
-                <p className="mt-1 text-xs text-[#171717]">
+                <p className="mt-1 text-xs font-medium text-light-primary">
                   {fieldErrors.budget}
                 </p>
               )}
@@ -381,7 +408,7 @@ export function RequestForm({
             <div>
               <label
                 htmlFor="req-currency"
-                className="mb-1.5 block text-xs font-medium text-[#171717]"
+                className="mb-1.5 block text-xs font-semibold text-light-on-surface"
               >
                 Currency
               </label>
@@ -392,12 +419,12 @@ export function RequestForm({
                 onChange={(e) =>
                   setValues((prev) => ({ ...prev, currency: e.target.value }))
                 }
-                placeholder="INR / USD"
+                placeholder="USD / INR"
                 maxLength={10}
-                className="h-9 w-full rounded-md border border-[#E5E5E5] bg-white px-3 text-sm uppercase text-[#171717] placeholder:text-[#A3A3A3] focus:border-[#171717] focus:outline-none"
+                className="h-10 w-full rounded-full border border-light-outline-variant bg-light-surface px-4 font-mono text-sm uppercase text-light-on-surface placeholder:text-light-on-surface-variant/75 focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary"
               />
               {fieldErrors.currency && (
-                <p className="mt-1 text-xs text-[#171717]">
+                <p className="mt-1 text-xs font-medium text-light-primary">
                   {fieldErrors.currency}
                 </p>
               )}
@@ -406,7 +433,7 @@ export function RequestForm({
             <div>
               <label
                 htmlFor="req-priority"
-                className="mb-1.5 block text-xs font-medium text-[#171717]"
+                className="mb-1.5 block text-xs font-semibold text-light-on-surface"
               >
                 Priority
               </label>
@@ -419,7 +446,7 @@ export function RequestForm({
                     priority: e.target.value as RequestPriority | "",
                   }))
                 }
-                className="h-9 w-full rounded-md border border-[#E5E5E5] bg-white px-3 text-sm text-[#171717] focus:border-[#171717] focus:outline-none"
+                className="h-10 w-full rounded-full border border-light-outline-variant bg-light-surface px-4 text-sm text-light-on-surface focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary"
               >
                 <option value="">Unspecified</option>
                 <option value="LOW">Low</option>
@@ -430,13 +457,13 @@ export function RequestForm({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#E5E5E5] pt-4">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-light-outline-variant/60 pt-4">
             {onCancel && (
               <button
                 type="button"
                 onClick={onCancel}
                 disabled={isSaving}
-                className="inline-flex h-9 items-center justify-center rounded-md border border-[#E5E5E5] bg-white px-4 text-sm font-medium text-[#171717] transition-colors hover:bg-[#EEEEEE] disabled:opacity-50"
+                className="inline-flex h-9 items-center justify-center rounded-full border border-light-outline-variant bg-white px-4 text-xs font-semibold text-light-on-surface transition-colors hover:border-light-primary hover:text-light-primary disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -444,7 +471,7 @@ export function RequestForm({
             <button
               type="submit"
               disabled={isSaving}
-              className="inline-flex h-9 items-center justify-center rounded-md bg-[#171717] px-4 text-sm font-medium text-white transition-colors hover:bg-[#262626] disabled:opacity-50"
+              className="inline-flex h-9 items-center justify-center rounded-full bg-light-primary-container px-5 text-xs font-semibold text-white transition-all hover:bg-light-primary active:scale-95 disabled:opacity-50"
             >
               {isSaving
                 ? "Saving..."

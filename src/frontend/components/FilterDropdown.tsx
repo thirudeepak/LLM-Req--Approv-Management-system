@@ -30,7 +30,7 @@ export function FilterDropdown<T extends string>({
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value as T)}
-        className="h-9 appearance-none rounded-md border border-[#E5E5E5] bg-white pl-3 pr-8 text-sm text-[#171717] transition-colors hover:border-[#A3A3A3] focus:border-[#171717] focus:outline-none"
+        className="h-9 appearance-none rounded-full border border-light-outline-variant bg-light-surface-container-lowest pl-3.5 pr-9 text-xs font-semibold text-light-on-surface transition-colors hover:border-light-primary focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary"
       >
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
@@ -38,7 +38,7 @@ export function FilterDropdown<T extends string>({
           </option>
         ))}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-2.5 h-4 w-4 text-[#737373]" />
+      <ChevronDown className="pointer-events-none absolute right-3 h-4 w-4 text-light-on-surface-variant" />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import React from "react";
-import { Check, Clock, FileText, Slash, X } from "lucide-react";
+import { CheckCircle2, Clock, FileEdit, Slash, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import type { RequestStatus } from "@/types";
 
@@ -13,27 +13,31 @@ const STATUS_STYLES: Record<
 > = {
   DRAFT: {
     label: "Draft",
-    container: "border-[#D4D4D4] bg-[#F7F7F7] text-[#525252]",
-    icon: FileText,
+    container:
+      "border-light-outline-variant bg-light-surface-container text-light-on-surface",
+    icon: FileEdit,
   },
   SUBMITTED: {
     label: "Submitted",
-    container: "border-[#A3A3A3] bg-[#EEEEEE] text-[#171717]",
+    container: "border-primary-90 bg-primary-95 text-light-primary",
     icon: Clock,
   },
   APPROVED: {
     label: "Approved",
-    container: "border-[#171717] bg-[#171717] text-white",
-    icon: Check,
+    container:
+      "border-light-inverse-surface bg-light-inverse-surface text-light-inverse-on-surface",
+    icon: CheckCircle2,
   },
   REJECTED: {
     label: "Rejected",
-    container: "border-[#262626] bg-[#404040] text-[#FAFAFA]",
-    icon: X,
+    container:
+      "border-light-primary-container bg-light-primary-container text-light-on-primary-container",
+    icon: XCircle,
   },
   CANCELLED: {
     label: "Cancelled",
-    container: "border-[#E5E5E5] bg-[#FAFAFA] text-[#737373]",
+    container:
+      "border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant",
     icon: Slash,
   },
 };
@@ -51,12 +55,12 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-xs font-medium tracking-tight whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold tracking-tight whitespace-nowrap",
         config.container,
         className
       )}
     >
-      <Icon className="h-3 w-3 shrink-0" />
+      <Icon className="h-3.5 w-3.5 shrink-0" />
       <span>{config.label}</span>
     </span>
   );

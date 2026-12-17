@@ -63,11 +63,22 @@ export async function requireAuth(): Promise<UserProfile> {
     .maybeSingle<ProfileRow>();
 
   if (profileError) {
-    if (profileError.message.includes("does not exist")) {
+    if (
+      profileError.code === "PGRST205" ||
+      profileError.message.includes("does not exist") ||
+      profileError.message.includes("schema cache")
+    ) {
       throw new AppError(
         "Database schema is not initialized. Apply supabase/migrations/001_initial_schema.sql in Supabase.",
         503,
         "DB_NOT_INITIALIZED"
+      );
+    }
+    if (profileError.code === "42501") {
+      throw new AppError(
+        "Database table permissions are missing for service_role. Apply supabase/migrations/002_grant_table_privileges.sql in Supabase.",
+        503,
+        "DB_PERMISSIONS_MISSING"
       );
     }
     throw new Error(`Failed to fetch user profile: ${profileError.message}`);

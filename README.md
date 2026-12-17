@@ -31,7 +31,7 @@ It enforces strict separation between frontend presentation and backend business
 | Frontend | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Lucide React |
 | Backend | Next.js Route Handlers, TypeScript Service/Repository/Controller layers, Zod |
 | Database & Auth | Supabase, PostgreSQL, Supabase Auth (`@supabase/ssr`), Row Level Security (RLS) |
-| AI Integration | Configurable OpenAI (`gpt-4o-mini`) or Gemini (`gemini-2.5-flash`) JSON schema extraction + Zod |
+| AI Integration | Configurable OpenAI (`gpt-4o-mini`) or Gemini (`gemini-3.5-flash-lite`) JSON schema extraction + Zod |
 | Testing | Vitest (unit, API route integration, end-to-end workflow tests) |
 | Deployment | Vercel (Next.js) + Supabase (PostgreSQL & Auth) |
 
@@ -237,7 +237,7 @@ Error:
 | Method | Endpoint | Role | Description |
 | --- | --- | --- | --- |
 | `POST` | `/api/auth/register` | Public | Registers a new Creator account (server-enforced `CREATOR` role) and starts session |
-| `POST` | `/api/auth/demo` | Public | Provisions/signs in the dedicated `demo.creator@requestflow.app` Creator account |
+| `POST` | `/api/auth/demo` | Public | Provisions/signs in dedicated Demo Creator or Demo Reviewer (`{ "role": "CREATOR" \| "REVIEWER" }`) |
 | `GET` | `/api/auth/me` | Any authenticated | Returns authenticated user profile and role |
 | `POST` | `/api/requests` | Creator | Creates a new `DRAFT` request |
 | `GET` | `/api/requests` | Creator / Reviewer | Lists scoped requests (`search`, `status`, `sortBy`, `sortOrder`, `page`, `pageSize`) |

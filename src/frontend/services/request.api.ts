@@ -52,9 +52,10 @@ export const authApi = {
       body: JSON.stringify(payload),
     });
   },
-  loginDemoCreator() {
+  loginDemo(role: "CREATOR" | "REVIEWER" = "CREATOR") {
     return apiFetch<UserProfile>("/api/auth/demo", {
       method: "POST",
+      body: JSON.stringify({ role }),
     });
   },
 };

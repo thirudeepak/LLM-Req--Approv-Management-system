@@ -20,4 +20,12 @@ export const registerCreatorSchema = z
   })
   .strict();
 
+export const demoLoginSchema = z
+  .object({
+    role: z.enum(["CREATOR", "REVIEWER"]).optional().default("CREATOR"),
+  })
+  .strict()
+  .default({});
+
 export type RegisterCreatorInput = z.infer<typeof registerCreatorSchema>;
+export type DemoLoginInput = z.infer<typeof demoLoginSchema>;

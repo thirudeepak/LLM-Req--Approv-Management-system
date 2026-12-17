@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireAuth } from "@/backend/middleware/auth.middleware";
+import { AuthShell } from "@/frontend/features/auth/AuthShell";
 import { RegisterForm } from "@/frontend/features/auth/RegisterForm";
 
 export const dynamic = "force-dynamic";
@@ -13,8 +14,8 @@ export default async function RegisterPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#F7F7F7] px-4 py-12">
+    <AuthShell>
       <RegisterForm />
-    </main>
+    </AuthShell>
   );
 }

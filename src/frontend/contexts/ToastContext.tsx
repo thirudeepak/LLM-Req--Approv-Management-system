@@ -50,20 +50,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={toast.id}
             role="status"
             className={cn(
-              "pointer-events-auto flex items-start gap-3 rounded-md border px-3.5 py-3 shadow-sm",
+              "pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 shadow-sm",
               toast.variant === "error"
-                ? "border-[#262626] bg-[#171717] text-white"
-                : "border-[#E5E5E5] bg-white text-[#171717]"
+                ? "border-light-primary bg-light-primary-container text-white"
+                : "border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface"
             )}
           >
             <span
               className={cn(
-                "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border",
+                "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full",
                 toast.variant === "error"
-                  ? "border-[#404040] bg-[#262626] text-white"
+                  ? "bg-white text-light-primary"
                   : toast.variant === "success"
-                    ? "border-[#171717] bg-[#171717] text-white"
-                    : "border-[#E5E5E5] bg-[#F7F7F7] text-[#171717]"
+                    ? "bg-light-primary-container text-white"
+                    : "bg-primary-95 text-light-primary"
               )}
             >
               {toast.variant === "success" ? (
@@ -75,12 +75,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               )}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium leading-tight">{toast.title}</p>
+              <p className="text-sm font-semibold leading-tight">{toast.title}</p>
               {toast.description && (
                 <p
                   className={cn(
                     "mt-1 text-xs leading-relaxed",
-                    toast.variant === "error" ? "text-[#D4D4D4]" : "text-[#737373]"
+                    toast.variant === "error"
+                      ? "text-white/90"
+                      : "text-light-on-surface-variant"
                   )}
                 >
                   {toast.description}
@@ -92,10 +94,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               onClick={() => dismissToast(toast.id)}
               aria-label="Dismiss notification"
               className={cn(
-                "rounded p-0.5 transition-colors",
+                "rounded-full p-1 transition-colors",
                 toast.variant === "error"
-                  ? "text-[#A3A3A3] hover:text-white"
-                  : "text-[#737373] hover:text-[#171717]"
+                  ? "text-white/80 hover:bg-light-primary hover:text-white"
+                  : "text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"
               )}
             >
               <X className="h-3.5 w-3.5" />

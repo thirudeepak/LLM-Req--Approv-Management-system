@@ -61,7 +61,10 @@ describe("Auth Register & Demo Creator Routes", () => {
 
   it("returns 503 SERVICE_NOT_CONFIGURED when Supabase env vars are missing", async () => {
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const res = await demoLogin();
+    const req = new NextRequest("http://localhost/api/auth/demo", {
+      method: "POST",
+    });
+    const res = await demoLogin(req);
     expect(res.status).toBe(503);
     const body = await res.json();
     expect(body).toMatchObject({
@@ -137,11 +140,54 @@ describe("Auth Register & Demo Creator Routes", () => {
     });
     mockAuthState.signInWithPasswordMock.mockResolvedValue({ error: null });
 
-    const res = await demoLogin();
+    const req = new NextRequest("http://localhost/api/auth/demo", {
+      method: "POST",
+    });
+    const res = await demoLogin(req);
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.success).toBe(true);
     expect(body.data.role).toBe("CREATOR");
     expect(body.data.email).toBe("demo.creator@requestflow.app");
+  });
+
+  it("signs in as Demo Reviewer via POST /api/auth/demo with role REVIEWER", async () => {
+    mockAuthState.profileMaybeSingleMock.mockResolvedValue({
+      data: { id: "demo-rev-id" },
+      error: null,
+    });
+    mockAuthState.updateUserByIdMock.mockResolvedValue({ error: null });
+    mockAuthState.profileUpsertSingleMock.mockResolvedValue({
+      data: {
+        id: "demo-rev-id",
+        full_name: "Demo Reviewer",
+        email: "demo.reviewer@requestflow.app",
+        role: "REVIEWER",
+        created_at: "2026-01-01T00:00:00Z",
+        updated_at: "2026-01-01T00:00:00Z",
+      },
+      error: null,
+    });
+    mockAuthState.signInWithPasswordMock.mockResolvedValue({ error: null });
+
+    const req = new NextRequest("http://localhost/api/auth/demo", {
+      method: "POST",
+      body: JSON.stringify({ role: "REVIEWER" }),
+    });
+    const res = await demoLogin(req);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.success).toBe(true);
+    expect(body.data.role).toBe("REVIEWER");
+    expect(body.data.email).toBe("demo.reviewer@requestflow.app");
+  });
+
+  it("rejects unsupported demo role values with 400", async () => {
+    const req = new NextRequest("http://localhost/api/auth/demo", {
+      method: "POST",
+      body: JSON.stringify({ role: "ADMIN" }),
+    });
+    const res = await demoLogin(req);
+    expect(res.status).toBe(400);
   });
 });

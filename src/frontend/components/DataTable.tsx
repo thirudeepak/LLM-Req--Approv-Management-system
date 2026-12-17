@@ -35,7 +35,7 @@ export function DataTable<T>({
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-[#E5E5E5] bg-[#FAFAFA]">
+            <tr className="border-b border-light-outline-variant bg-light-surface-container-low">
               {columns.map((col) => {
                 const isSortable = Boolean(col.sortKey && onSort);
                 const isActiveSort = col.sortKey && sortBy === col.sortKey;
@@ -45,7 +45,7 @@ export function DataTable<T>({
                     key={col.key}
                     scope="col"
                     className={cn(
-                      "px-4 py-3 text-xs font-medium uppercase tracking-wider text-[#737373]",
+                      "px-4 py-3 text-xs font-semibold uppercase tracking-wider text-light-on-surface-variant",
                       col.className
                     )}
                   >
@@ -53,17 +53,17 @@ export function DataTable<T>({
                       <button
                         type="button"
                         onClick={() => onSort?.(col.sortKey!)}
-                        className="inline-flex items-center gap-1 hover:text-[#171717]"
+                        className="inline-flex items-center gap-1 hover:text-light-primary"
                       >
                         <span>{col.header}</span>
                         {isActiveSort ? (
                           sortOrder === "asc" ? (
-                            <ArrowUp className="h-3.5 w-3.5 text-[#171717]" />
+                            <ArrowUp className="h-3.5 w-3.5 text-light-primary" />
                           ) : (
-                            <ArrowDown className="h-3.5 w-3.5 text-[#171717]" />
+                            <ArrowDown className="h-3.5 w-3.5 text-light-primary" />
                           )
                         ) : (
-                          <ArrowUpDown className="h-3.5 w-3.5 text-[#A3A3A3]" />
+                          <ArrowUpDown className="h-3.5 w-3.5 text-light-outline" />
                         )}
                       </button>
                     ) : (
@@ -74,11 +74,11 @@ export function DataTable<T>({
               })}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E5E5E5] bg-white">
+          <tbody className="divide-y divide-light-outline-variant/60 bg-light-surface-container-lowest">
             {data.map((row) => (
               <tr
                 key={rowKey(row)}
-                className="transition-colors hover:bg-[#F7F7F7]"
+                className="transition-colors hover:bg-light-surface"
               >
                 {columns.map((col) => (
                   <td
@@ -95,9 +95,9 @@ export function DataTable<T>({
       </div>
 
       {/* Mobile Stacked Card List */}
-      <div className="divide-y divide-[#E5E5E5] md:hidden">
+      <div className="divide-y divide-light-outline-variant/60 md:hidden">
         {data.map((row) => (
-          <div key={rowKey(row)} className="bg-white p-4">
+          <div key={rowKey(row)} className="bg-light-surface-container-lowest p-4">
             {mobileCardRender(row)}
           </div>
         ))}

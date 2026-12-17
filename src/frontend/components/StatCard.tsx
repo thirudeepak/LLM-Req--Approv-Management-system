@@ -7,6 +7,7 @@ interface StatCardProps {
   hint?: string;
   icon?: React.ReactNode;
   active?: boolean;
+  highlight?: boolean;
   onClick?: () => void;
 }
 
@@ -16,6 +17,7 @@ export function StatCard({
   hint,
   icon,
   active = false,
+  highlight = false,
   onClick,
 }: StatCardProps) {
   const interactive = typeof onClick === "function";
@@ -26,22 +28,49 @@ export function StatCard({
       type={interactive ? "button" : undefined}
       onClick={onClick}
       className={cn(
-        "flex w-full flex-col justify-between rounded-md border bg-white p-4 text-left transition-colors",
-        active
-          ? "border-[#171717] ring-1 ring-[#171717]"
-          : "border-[#E5E5E5]",
-        interactive && !active && "hover:border-[#A3A3A3] hover:bg-[#FAFAFA]"
+        "flex w-full flex-col justify-between rounded-xl border p-4 text-left transition-all duration-state-change",
+        highlight
+          ? "border-light-primary-container bg-light-primary-container text-white"
+          : "border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface",
+        active && !highlight && "border-light-primary ring-1 ring-light-primary",
+        active && highlight && "ring-2 ring-light-primary ring-offset-2",
+        interactive && !highlight && "hover:border-light-primary hover:-translate-y-0.5",
+        interactive && highlight && "hover:bg-light-primary hover:-translate-y-0.5"
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-[#737373]">{label}</span>
-        {icon && <span className="text-[#737373]">{icon}</span>}
+        <span
+          className={cn(
+            "text-xs font-semibold uppercase tracking-wider",
+            highlight ? "text-white/90" : "text-light-on-surface-variant"
+          )}
+        >
+          {label}
+        </span>
+        {icon && (
+          <span
+            className={cn(
+              highlight ? "text-white" : "text-light-primary"
+            )}
+          >
+            {icon}
+          </span>
+        )}
       </div>
-      <div className="mt-2.5 flex items-baseline justify-between gap-2">
-        <span className="text-2xl font-semibold tracking-tight text-[#171717] tabular-nums">
+      <div className="mt-3 flex items-baseline justify-between gap-2">
+        <span className="font-headline text-3xl font-bold tracking-tight tabular-nums">
           {value}
         </span>
-        {hint && <span className="text-[11px] text-[#737373]">{hint}</span>}
+        {hint && (
+          <span
+            className={cn(
+              "text-xs",
+              highlight ? "text-white/85" : "text-light-on-surface-variant"
+            )}
+          >
+            {hint}
+          </span>
+        )}
       </div>
     </Component>
   );

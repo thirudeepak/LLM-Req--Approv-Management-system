@@ -2,12 +2,8 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Check, Clock, Eye, Layers, X } from "lucide-react";
+import { CheckCircle2, Clock, Layers, Sparkles, XCircle } from "lucide-react";
 import { ConfirmationDialog } from "@/frontend/components/ConfirmationDialog";
-import {
-  DataTable,
-  type DataTableColumn,
-} from "@/frontend/components/DataTable";
 import { EmptyState } from "@/frontend/components/EmptyState";
 import {
   FilterDropdown,
@@ -23,15 +19,18 @@ import { useToast } from "@/frontend/contexts/ToastContext";
 import { useRequests } from "@/frontend/hooks/useRequests";
 import { ApiClientError } from "@/frontend/services/api-client";
 import { requestsApi } from "@/frontend/services/request.api";
-import { formatDate, formatShortId } from "@/lib/utils/format";
+import { cn } from "@/lib/utils/cn";
+import {
+  formatCurrency,
+  formatDate,
+  formatShortId,
+} from "@/lib/utils/format";
 import type { RequestItem, RequestStatus } from "@/types";
 
-const REVIEWER_STATUS_OPTIONS: readonly FilterOption<RequestStatus | "ALL">[] = [
-  { label: "All submitted & reviewed", value: "ALL" },
-  { label: "Pending Review", value: "SUBMITTED" },
-  { label: "Approved", value: "APPROVED" },
-  { label: "Rejected", value: "REJECTED" },
-  { label: "Cancelled", value: "CANCELLED" },
+const SORT_OPTIONS: readonly FilterOption<string>[] = [
+  { label: "Sort: Submitted (Newest)", value: "submitted_at:desc" },
+  { label: "Sort: Title (A–Z)", value: "title:asc" },
+  { label: "Sort: Status", value: "status:asc" },
 ];
 
 export function ReviewerDashboardView() {
@@ -92,128 +91,55 @@ export function ReviewerDashboardView() {
     }
   };
 
-  const columns: DataTableColumn<RequestItem>[] = [
-    {
-      key: "id",
-      header: "Request ID",
-      className: "w-32",
-      render: (row) => (
-        <Link
-          href={`/requests/${row.id}`}
-          className="font-mono text-xs font-medium text-[#171717] hover:underline"
-        >
-          {formatShortId(row.id)}
-        </Link>
-      ),
-    },
-    {
-      key: "title",
-      header: "Title",
-      sortKey: "title",
-      render: (row) => (
-        <div className="min-w-0 max-w-xs">
-          <Link
-            href={`/requests/${row.id}`}
-            className="block truncate font-medium text-[#171717] hover:underline"
-          >
-            {row.title}
-          </Link>
-          {row.category && (
-            <span className="text-xs text-[#737373]">{row.category}</span>
-          )}
-        </div>
-      ),
-    },
-    {
-      key: "createdBy",
-      header: "Created By",
-      render: (row) => (
-        <div className="min-w-0">
-          <p className="truncate text-xs font-medium text-[#171717]">
-            {row.creator?.fullName ?? "—"}
-          </p>
-          {row.creator?.email && (
-            <p className="truncate text-[11px] text-[#737373]">
-              {row.creator.email}
-            </p>
-          )}
-        </div>
-      ),
-    },
-    {
-      key: "submittedAt",
-      header: "Submitted Date",
-      sortKey: "submitted_at",
-      render: (row) => (
-        <span className="text-xs text-[#525252] tabular-nums">
-          {formatDate(row.submittedAt)}
-        </span>
-      ),
-    },
-    {
-      key: "status",
-      header: "Status",
-      sortKey: "status",
-      render: (row) => <StatusBadge status={row.status} />,
-    },
-    {
-      key: "actions",
-      header: "Actions",
-      className: "text-right",
-      render: (row) => (
-        <div className="inline-flex items-center justify-end gap-1.5">
-          <Link
-            href={`/requests/${row.id}`}
-            className="inline-flex h-8 items-center gap-1 rounded border border-[#E5E5E5] bg-white px-2.5 text-xs font-medium text-[#171717] transition-colors hover:bg-[#EEEEEE]"
-          >
-            <Eye className="h-3.5 w-3.5" />
-            <span>View</span>
-          </Link>
-
-          {row.status === "SUBMITTED" && (
-            <>
-              <button
-                type="button"
-                onClick={() => setReviewDialog({ action: "approve", request: row })}
-                className="inline-flex h-8 items-center gap-1 rounded bg-[#171717] px-2.5 text-xs font-medium text-white transition-colors hover:bg-[#262626]"
-              >
-                <Check className="h-3.5 w-3.5" />
-                <span>Approve</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setReviewDialog({ action: "reject", request: row })}
-                className="inline-flex h-8 items-center gap-1 rounded border border-[#E5E5E5] bg-white px-2.5 text-xs font-medium text-[#171717] transition-colors hover:bg-[#EEEEEE]"
-              >
-                <X className="h-3.5 w-3.5" />
-                <span>Reject</span>
-              </button>
-            </>
-          )}
-        </div>
-      ),
-    },
+  const filterPills: Array<{
+    label: string;
+    value: RequestStatus | "ALL";
+    count: number;
+  }> = [
+    { label: "All", value: "ALL", count: data.summary.total },
+    { label: "Pending Review", value: "SUBMITTED", count: data.summary.submitted },
+    { label: "Approved", value: "APPROVED", count: data.summary.approved },
+    { label: "Rejected", value: "REJECTED", count: data.summary.rejected },
+    { label: "Cancelled", value: "CANCELLED", count: data.summary.cancelled },
   ];
+
+  const handleSortChange = (val: string) => {
+    const [col] = val.split(":");
+    if (col) handleSort(col);
+  };
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="border-b border-[#E5E5E5] pb-5">
-        <h1 className="text-xl font-semibold tracking-tight text-[#171717]">
-          Approval Queue{user ? ` — ${user.fullName}` : ""}
+      <header className="space-y-1">
+        <h1 className="font-headline text-3xl font-bold tracking-tight text-light-on-surface">
+          Approval Queue
         </h1>
-        <p className="mt-1 text-sm text-[#737373]">
-          Review submitted requests, verify details, and record approval or
-          rejection decisions.
+        <p className="text-sm text-light-on-surface-variant">
+          {user ? `Signed in as ${user.fullName} — ` : ""}Review submitted
+          requests, inspect AI-extracted metadata, and record binding approval
+          decisions.
         </p>
-      </div>
+      </header>
 
       {isLoading && data.items.length === 0 ? (
         <DashboardSkeleton cards={4} />
       ) : (
         <>
           {/* Stat Cards */}
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <section
+            aria-label="Reviewer summary metrics"
+            className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+          >
+            <StatCard
+              label="Pending Review"
+              value={data.summary.submitted}
+              hint="Action required"
+              highlight
+              icon={<Clock className="h-4 w-4" />}
+              active={status === "SUBMITTED"}
+              onClick={() => setStatus("SUBMITTED")}
+            />
             <StatCard
               label="Total Submitted"
               value={data.summary.total}
@@ -222,159 +148,197 @@ export function ReviewerDashboardView() {
               onClick={() => setStatus("ALL")}
             />
             <StatCard
-              label="Pending Approvals"
-              value={data.summary.submitted}
-              icon={<Clock className="h-4 w-4" />}
-              active={status === "SUBMITTED"}
-              onClick={() => setStatus("SUBMITTED")}
-            />
-            <StatCard
               label="Approved"
               value={data.summary.approved}
-              icon={<Check className="h-4 w-4" />}
+              icon={<CheckCircle2 className="h-4 w-4" />}
               active={status === "APPROVED"}
               onClick={() => setStatus("APPROVED")}
             />
             <StatCard
               label="Rejected"
               value={data.summary.rejected}
-              icon={<X className="h-4 w-4" />}
+              icon={<XCircle className="h-4 w-4" />}
               active={status === "REJECTED"}
               onClick={() => setStatus("REJECTED")}
             />
-          </div>
+          </section>
 
           {error && (
             <div
               role="alert"
-              className="rounded-md border border-[#262626] bg-[#FAFAFA] px-4 py-3 text-xs text-[#171717]"
+              className="rounded-xl border border-light-primary bg-primary-95 px-4 py-3 text-xs font-medium text-light-primary"
             >
               {error}
             </div>
           )}
 
-          {/* Table Card */}
-          <div className="rounded-md border border-[#E5E5E5] bg-white">
-            <div className="flex flex-col justify-between gap-3 border-b border-[#E5E5E5] p-4 sm:flex-row sm:items-center">
+          {/* Segmented Filter Pills & Search */}
+          <section
+            aria-label="Filter review queue"
+            className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center"
+          >
+            <div
+              role="tablist"
+              aria-label="Queue status filter"
+              className="inline-flex flex-wrap items-center gap-1 rounded-full border border-light-outline-variant bg-light-surface-container-lowest p-1"
+            >
+              {filterPills.map((pill) => {
+                const selected = status === pill.value;
+                return (
+                  <button
+                    key={pill.value}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setStatus(pill.value)}
+                    className={cn(
+                      "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors duration-state-change tabular-nums",
+                      selected
+                        ? "bg-light-primary-container text-white"
+                        : "text-light-on-surface-variant hover:text-light-primary"
+                    )}
+                  >
+                    {pill.label} ({pill.count})
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
               <SearchInput
                 value={search}
                 onChange={setSearch}
                 placeholder="Search submitted requests..."
-                className="w-full sm:max-w-xs"
+                className="w-full sm:w-64"
               />
               <FilterDropdown
-                label="Filter review queue"
-                value={status}
-                options={REVIEWER_STATUS_OPTIONS}
-                onChange={setStatus}
+                label="Sort review queue"
+                value={`${sortBy}:${sortOrder}`}
+                options={SORT_OPTIONS}
+                onChange={handleSortChange}
               />
             </div>
+          </section>
 
-            {data.items.length === 0 ? (
-              <div className="p-6">
-                <EmptyState
-                  title="No requests match your filter"
-                  description="Submitted requests awaiting review or previously reviewed requests will appear here."
-                  action={
-                    (search || status !== "ALL") && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSearch("");
-                          setStatus("ALL");
-                        }}
-                        className="inline-flex h-8 items-center rounded-md border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#171717] hover:bg-[#EEEEEE]"
-                      >
-                        Reset filters
-                      </button>
-                    )
-                  }
-                />
-              </div>
-            ) : (
-              <>
-                <DataTable
-                  columns={columns}
-                  data={data.items}
-                  rowKey={(row) => row.id}
-                  sortBy={sortBy}
-                  sortOrder={sortOrder}
-                  onSort={handleSort}
-                  mobileCardRender={(row) => (
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <Link
-                            href={`/requests/${row.id}`}
-                            className="font-mono text-[11px] text-[#737373] hover:underline"
-                          >
-                            {formatShortId(row.id)}
-                          </Link>
-                          <Link
-                            href={`/requests/${row.id}`}
-                            className="mt-0.5 block truncate text-sm font-medium text-[#171717]"
-                          >
-                            {row.title}
-                          </Link>
-                        </div>
-                        <StatusBadge status={row.status} />
-                      </div>
-                      <div className="flex items-center justify-between text-xs text-[#737373]">
-                        <span>{row.creator?.fullName ?? "—"}</span>
-                        <span>Submitted {formatDate(row.submittedAt)}</span>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 pt-1">
+          {/* Fluid Tactile Card-Row Feed */}
+          {data.items.length === 0 ? (
+            <EmptyState
+              title="No requests match your filter"
+              description="Submitted requests awaiting review or previously reviewed requests will appear here."
+              action={
+                (search || status !== "ALL") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch("");
+                      setStatus("ALL");
+                    }}
+                    className="inline-flex h-9 items-center rounded-full border border-light-outline-variant bg-white px-4 text-xs font-semibold text-light-on-surface hover:border-light-primary hover:text-light-primary"
+                  >
+                    Reset filters
+                  </button>
+                )
+              }
+            />
+          ) : (
+            <section aria-label="Review queue list" className="flex flex-col gap-2.5">
+              {data.items.map((row) => (
+                <article
+                  key={row.id}
+                  className="flex flex-col justify-between gap-4 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest p-4 transition-all duration-surface-enter hover:-translate-y-0.5 hover:border-light-primary md:flex-row md:items-center"
+                >
+                  <div className="flex min-w-0 items-start gap-3 md:items-center">
+                    <Link
+                      href={`/requests/${row.id}`}
+                      className={cn(
+                        "shrink-0 rounded-full px-3 py-1 font-mono text-[11px] font-medium tabular-nums",
+                        row.status === "SUBMITTED"
+                          ? "bg-primary-95 text-light-primary"
+                          : "bg-light-surface-container-low text-light-on-surface-variant"
+                      )}
+                    >
+                      {formatShortId(row.id)}
+                    </Link>
+
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`/requests/${row.id}`}
-                          className="inline-flex h-8 items-center gap-1 rounded border border-[#E5E5E5] bg-white px-2.5 text-xs font-medium text-[#171717]"
+                          className="truncate text-sm font-semibold text-light-on-surface hover:text-light-primary"
                         >
-                          <Eye className="h-3.5 w-3.5" />
-                          <span>View</span>
+                          {row.title}
                         </Link>
-                        {row.status === "SUBMITTED" && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setReviewDialog({
-                                  action: "approve",
-                                  request: row,
-                                })
-                              }
-                              className="inline-flex h-8 items-center gap-1 rounded bg-[#171717] px-2.5 text-xs font-medium text-white"
-                            >
-                              <Check className="h-3.5 w-3.5" />
-                              <span>Approve</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setReviewDialog({
-                                  action: "reject",
-                                  request: row,
-                                })
-                              }
-                              className="inline-flex h-8 items-center gap-1 rounded border border-[#E5E5E5] bg-white px-2.5 text-xs font-medium text-[#171717]"
-                            >
-                              <X className="h-3.5 w-3.5" />
-                              <span>Reject</span>
-                            </button>
-                          </>
+                        {row.aiExtractedData && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-primary-90 bg-primary-95 px-2 py-0.5 text-[11px] font-semibold text-light-primary">
+                            <Sparkles className="h-3 w-3" />
+                            <span>AI Extracted</span>
+                          </span>
                         )}
                       </div>
+
+                      <p className="truncate text-xs text-light-on-surface-variant">
+                        {[
+                          `By ${row.creator?.fullName ?? "Creator"}`,
+                          row.category ?? null,
+                          `Submitted ${formatDate(row.submittedAt)}`,
+                        ]
+                          .filter(Boolean)
+                          .join(" • ")}
+                      </p>
                     </div>
-                  )}
-                />
-                <Pagination
-                  page={data.page}
-                  totalPages={data.totalPages}
-                  totalItems={data.total}
-                  pageSize={data.pageSize}
-                  onPageChange={setPage}
-                />
-              </>
-            )}
-          </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 shrink-0 md:justify-end">
+                    <span className="font-mono text-sm font-medium text-light-on-surface tabular-nums">
+                      {formatCurrency(row.budget, row.currency)}
+                    </span>
+
+                    <StatusBadge status={row.status} />
+
+                    <div className="flex items-center gap-1.5">
+                      <Link
+                        href={`/requests/${row.id}`}
+                        className="inline-flex h-8 items-center justify-center rounded-full border border-light-outline-variant px-3.5 text-xs font-semibold text-light-on-surface transition-colors hover:border-light-primary hover:text-light-primary"
+                      >
+                        Inspect
+                      </Link>
+
+                      {row.status === "SUBMITTED" && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setReviewDialog({ action: "approve", request: row })
+                            }
+                            className="inline-flex h-8 items-center justify-center rounded-full bg-light-primary-container px-3.5 text-xs font-semibold text-white transition-all hover:bg-light-primary active:scale-95"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setReviewDialog({ action: "reject", request: row })
+                            }
+                            className="inline-flex h-8 items-center justify-center rounded-full border border-light-outline-variant px-3.5 text-xs font-semibold text-light-primary transition-colors hover:border-light-primary hover:bg-primary-95"
+                          >
+                            Reject
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </section>
+          )}
+
+          <Pagination
+            page={data.page}
+            totalPages={data.totalPages}
+            totalItems={data.total}
+            pageSize={data.pageSize}
+            onPageChange={setPage}
+          />
         </>
       )}
 
@@ -388,7 +352,7 @@ export function ReviewerDashboardView() {
         }
         description={
           reviewDialog?.action === "approve"
-            ? `Approving "${reviewDialog.request.title}" marks this request as finalized and records your review in the status history.`
+            ? `Approving "${reviewDialog.request.title}" marks this request as finalized and records your review in the audit ledger.`
             : `Rejecting "${reviewDialog?.request.title}" finalizes the request. Please provide a rejection reason for the Creator.`
         }
         confirmLabel={
